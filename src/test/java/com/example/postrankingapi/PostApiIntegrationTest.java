@@ -23,6 +23,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -38,6 +39,9 @@ class PostApiIntegrationTest {
 
     @Autowired
     PostRepository postRepository;
+
+    @Autowired
+    JdbcTemplate jdbcTemplate;
 
     @BeforeEach
     void setUp() {
@@ -132,6 +136,34 @@ class PostApiIntegrationTest {
                 .andExpect(jsonPath("$[1].score").value(6))
                 .andExpect(jsonPath("$[2].postId").value(thirdPostId))
                 .andExpect(jsonPath("$[2].score").value(1));
+    }
+
+    @Test
+    void getsRankingByPeriod() throws Exception {
+        Long oldPostId = createPost("오래된 인기글", "내용", "kim");
+        Long recentPostId = createPost("최근 인기글", "내용", "lee");
+        like(oldPostId, 10);
+        like(recentPostId, 1);
+        jdbcTemplate.update(
+                "update posts set created_at = dateadd('day', -10, current_timestamp) where id = ?",
+                oldPostId
+        );
+
+        mockMvc.perform(get("/api/posts/ranking")
+                        .param("period", "WEEKLY")
+                        .param("limit", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].postId").value(recentPostId))
+                .andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
+    void returnsValidationErrorWhenRankingPeriodIsInvalid() throws Exception {
+        mockMvc.perform(get("/api/posts/ranking")
+                        .param("period", "MONTHLY"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
+                .andExpect(jsonPath("$.errors[0].field").value("period"));
     }
 
     @Test
