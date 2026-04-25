@@ -1,6 +1,7 @@
 package com.example.postrankingapi.repository;
 
 import com.example.postrankingapi.domain.Post;
+import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -20,4 +21,12 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 
     @Query("select p from Post p order by (p.likeCount * 3 + p.viewCount) desc, p.createdAt desc")
     List<Post> findRanking(Pageable pageable);
+
+    @Query("""
+            select p
+            from Post p
+            where p.createdAt >= :startAt
+            order by (p.likeCount * 3 + p.viewCount) desc, p.createdAt desc
+            """)
+    List<Post> findRankingByCreatedAtAfter(@Param("startAt") LocalDateTime startAt, Pageable pageable);
 }

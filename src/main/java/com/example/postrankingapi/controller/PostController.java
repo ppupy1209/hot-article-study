@@ -3,6 +3,7 @@ package com.example.postrankingapi.controller;
 import com.example.postrankingapi.dto.PostCreateRequest;
 import com.example.postrankingapi.dto.PostCreateResponse;
 import com.example.postrankingapi.dto.PostResponse;
+import com.example.postrankingapi.dto.RankingPeriod;
 import com.example.postrankingapi.dto.RankingPostResponse;
 import com.example.postrankingapi.service.PostService;
 import jakarta.validation.Valid;
@@ -53,7 +54,10 @@ public class PostController {
     }
 
     @GetMapping("/ranking")
-    public List<RankingPostResponse> getRanking(@RequestParam(required = false) Integer limit) {
-        return postService.getRanking(limit);
+    public List<RankingPostResponse> getRanking(
+            @RequestParam(required = false) Integer limit,
+            @RequestParam(defaultValue = "ALL") RankingPeriod period
+    ) {
+        return postService.getRanking(limit, period);
     }
 }

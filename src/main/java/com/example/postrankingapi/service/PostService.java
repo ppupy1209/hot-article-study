@@ -4,9 +4,11 @@ import com.example.postrankingapi.domain.Post;
 import com.example.postrankingapi.dto.PostCreateRequest;
 import com.example.postrankingapi.dto.PostCreateResponse;
 import com.example.postrankingapi.dto.PostResponse;
+import com.example.postrankingapi.dto.RankingPeriod;
 import com.example.postrankingapi.dto.RankingPostResponse;
 import com.example.postrankingapi.exception.PostNotFoundException;
 import com.example.postrankingapi.repository.PostRepository;
+import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -59,9 +61,20 @@ public class PostService {
     }
 
     @Transactional(readOnly = true)
-    public List<RankingPostResponse> getRanking(Integer limit) {
+    public List<RankingPostResponse> getRanking(Integer limit, RankingPeriod period) {
         int safeLimit = normalizeLimit(limit);
-        return postRepository.findRanking(PageRequest.of(0, safeLimit))
+        RankingPeriod safePeriod = period == null ? RankingPeriod.ALL : period;
+        PageRequest pageRequest = PageRequest.of(0, safeLimit);
+
+        if (safePeriod == RankingPeriod.ALL) {
+            return postRepository.findRanking(pageRequest)
+                    .stream()
+                    .map(RankingPostResponse::from)
+                    .toList();
+        }
+
+        LocalDateTime startAt = safePeriod.getStartAt(LocalDateTime.now());
+        return postRepository.findRankingByCreatedAtAfter(startAt, pageRequest)
                 .stream()
                 .map(RankingPostResponse::from)
                 .toList();
